@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Додати нагадування</title>
+</head>
+<body>
+
+<h1>Додати нагадування для {{ user.email }}</h1>
+
+<form method="post">
+    <label>Повідомлення:<br><input name="message" required></label><br><br>
+    <label>Час відправки (YYYY-MM-DD HH:MM):<br><input type="text" name="sendTime"></label><br><br>
+    <input type="submit" value="Додати">
+</form>
+
+<a href="/notifications">Назад до нагадувань</a>
+
+</body>
+</html>

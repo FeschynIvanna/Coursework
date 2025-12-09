@@ -1,0 +1,247 @@
+from flask import Flask, render_template, request, redirect, url_for
+from database import db
+from models import User, Workout, Measurement, WorkoutSession, Program, Achievement, Notification
+from datetime import datetime, date
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import io, base64, os
+
+
+app = Flask(__name__)
+
+# --- правильний шлях до бази ---
+basedir = os.path.abspath(os.path.dirname(__file__))
+app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(basedir, 'fitness.db')}"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+db.init_app(app)
+
+# --- створення БД ---
+with app.app_context():
+    db.create_all()
+
+
+# --- helper: generate weight chart ---
+def generate_weight_chart(measurements):
+    if not measurements:
+        return None
+    # measurements: list-like sorted by date
+    dates = [m.date for m in measurements]
+    weights = [m.weight for m in measurements]
+    fig, ax = plt.subplots(figsize=(6,3))
+    ax.plot(dates, weights, marker='o')
+    ax.set_title("Weight progress")
+    ax.set_xlabel("Date")
+    ax.set_ylabel("Weight (kg)")
+    fig.autofmt_xdate()
+    buf = io.BytesIO()
+    fig.tight_layout()
+    fig.savefig(buf, format='png')
+    plt.close(fig)
+    buf.seek(0)
+    img_b64 = base64.b64encode(buf.getvalue()).decode('utf-8')
+    return img_b64
+
+# --- routes ---
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        email = request.form.get("email")
+        password = request.form.get("password")
+        gender = request.form.get("gender")
+        birthDate = request.form.get("birthDate") or None
+        weight = request.form.get("weight") or None
+        height = request.form.get("height") or None
+
+        user = User(email=email, password=password, gender=gender,
+                    birthDate=int(birthDate) if birthDate else None,
+                    weight=float(weight) if weight else None,
+                    height=float(height) if height else None)
+        db.session.add(user)
+        db.session.commit()
+        return redirect(url_for("profile", id=user.id))
+    return render_template("register.html")
+
+@app.route("/users")
+def users():
+    users_list = User.query.order_by(User.id).all()
+    return render_template("profile_list.html", users=users_list)  # optional page if exist
+
+@app.route("/profile/<int:id>")
+def profile(id):
+    user = User.query.get_or_404(id)
+    # ensure measurements sorted
+    measurements = sorted(user.measurements, key=lambda m: m.date)
+    return render_template("profile.html", user=user)
+
+@app.route("/add_measurement/<int:user_id>", methods=["GET", "POST"])
+def add_measurement(user_id):
+    user = User.query.get_or_404(user_id)
+    if request.method == "POST":
+        date_str = request.form.get("date")
+        weight = request.form.get("weight")
+        bodyFat = request.form.get("bodyFat") or None
+        try:
+            d = datetime.strptime(date_str, "%Y-%m-%d").date() if date_str else date.today()
+        except:
+            d = date.today()
+        m = Measurement(userId=user.id, date=d, weight=float(weight), bodyFat=float(bodyFat) if bodyFat else None)
+        db.session.add(m)
+        db.session.commit()
+        return redirect(url_for("profile", id=user.id))
+    today = date.today().isoformat()
+    return render_template("add_measurement.html", user=user, today=today)
+
+@app.route("/report_progress/<int:user_id>")
+def report_progress(user_id):
+    user = User.query.get_or_404(user_id)
+    measurements = sorted(user.measurements, key=lambda m: m.date)
+    img = generate_weight_chart(measurements)
+    return render_template("progress.html", user=user, img=img)
+
+# Admin section: view users & workouts, add workout
+@app.route("/admin")
+def admin():
+    users = User.query.order_by(User.id).all()
+    workouts = Workout.query.order_by(Workout.id).all()
+    return render_template("admin.html", users=users, workouts=workouts)
+
+@app.route("/admin/workout/add", methods=["POST"])
+def add_workout():
+    title = request.form.get("title")
+    category = request.form.get("category")
+    duration = request.form.get("duration") or 30
+    w = Workout(title=title, category=category, duration=int(duration))
+    db.session.add(w)
+    db.session.commit()
+    return redirect(url_for("admin"))
+
+
+@app.route("/workouts")
+def workouts():
+    workouts_list = Workout.query.order_by(Workout.id).all()
+    return render_template("workouts.html", workouts=workouts_list)
+
+@app.route("/session/add", methods=["GET", "POST"])
+def add_session():
+    workouts = Workout.query.order_by(Workout.id).all()
+    if request.method == "POST":
+        program_id = request.form.get("programId") or None
+        workout_id = request.form.get("workoutId")
+        scheduled_str = request.form.get("scheduledAt")
+        scheduled_at = datetime.strptime(scheduled_str, "%Y-%m-%d %H:%M") if scheduled_str else None
+
+        session = WorkoutSession(
+            programId=int(program_id) if program_id else None,
+            workoutId=int(workout_id),
+            scheduledAt=scheduled_at,
+            completedAt=None
+        )
+        db.session.add(session)
+        db.session.commit()
+        return redirect(url_for("sessions_list"))
+
+    return render_template("add_session.html", workouts=workouts)
+
+
+@app.route("/sessions")
+def sessions_list():
+    sessions = WorkoutSession.query.order_by(WorkoutSession.scheduledAt).all()
+    return render_template("sessions.html", sessions=sessions)
+
+
+@app.route("/session/complete/<int:session_id>")
+def complete_session(session_id):
+    session = WorkoutSession.query.get_or_404(session_id)
+    if not session.completedAt:
+        session.completedAt = datetime.now()
+        db.session.commit()
+    return redirect("/sessions")
+
+
+@app.route("/program/add", methods=["GET", "POST"])
+def add_program():
+    users = User.query.order_by(User.id).all()
+    if request.method == "POST":
+        user_id = int(request.form.get("userId"))
+        name = request.form.get("name")
+        start_date = datetime.strptime(request.form.get("startDate"), "%Y-%m-%d").date()
+        end_date = datetime.strptime(request.form.get("endDate"), "%Y-%m-%d").date()
+
+        program = Program(userId=user_id, name=name, startDate=start_date, endDate=end_date)
+        db.session.add(program)
+        db.session.commit()
+        return redirect("/programs")
+
+    return render_template("add_program.html", users=users)
+
+
+@app.route("/programs")
+def programs_list():
+    programs = Program.query.order_by(Program.startDate).all()
+    return render_template("programs.html", programs=programs)
+
+
+@app.route("/achievements")
+def achievements_list():
+    # Вибираємо, наприклад, останнього користувача
+    user = User.query.order_by(User.id.desc()).first()
+    if not user:
+        return "Користувачів немає"
+
+    achievements = Achievement.query.filter_by(userId=user.id).order_by(Achievement.achievedAt.desc()).all()
+    return render_template("achievements.html", user=user, achievements=achievements)
+
+
+@app.route("/achievement/add/<int:user_id>", methods=["GET", "POST"])
+def add_achievement(user_id):
+    user = User.query.get_or_404(user_id)
+    if request.method == "POST":
+        title = request.form.get("title")
+        description = request.form.get("description")
+
+        achievement = Achievement(userId=user.id, title=title, description=description)
+        db.session.add(achievement)
+        db.session.commit()
+        return redirect(url_for("achievements_list", user_id=user.id))
+
+    return render_template("add_achievement.html", user=user)
+
+
+@app.route("/notifications")
+def notifications_list():
+    # вибираємо останнього користувача
+    user = User.query.order_by(User.id.desc()).first()
+    if not user:
+        return "Користувачів немає"
+    notifications = Notification.query.filter_by(userId=user.id).order_by(Notification.sendTime.desc()).all()
+    return render_template("notifications.html", user=user, notifications=notifications)
+
+@app.route("/notification/add", methods=["GET", "POST"])
+def add_notification():
+    user = User.query.order_by(User.id.desc()).first()
+    if not user:
+        return "Користувачів немає"
+    if request.method == "POST":
+        message = request.form.get("message")
+        send_time_str = request.form.get("sendTime")
+        send_time = datetime.strptime(send_time_str, "%Y-%m-%d %H:%M") if send_time_str else datetime.utcnow()
+
+        notification = Notification(userId=user.id, message=message, sendTime=send_time)
+        db.session.add(notification)
+        db.session.commit()
+        return redirect(url_for("notifications_list"))
+
+    return render_template("add_notification.html", user=user)
+
+
+if __name__ == "__main__":
+    with app.app_context():
+        os.makedirs("instance", exist_ok=True)
+        db.create_all()
+    app.run(debug=True)

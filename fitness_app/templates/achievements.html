@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Досягнення {{ user.email }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .achievement { border: 1px solid #ccc; padding: 15px; margin-bottom: 10px; border-radius: 8px; }
+        .achievedAt { color: green; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+<h1>Досягнення користувача: {{ user.email }}</h1>
+
+{% for a in achievements %}
+<div class="achievement">
+    <h3>{{ a.title }}</h3>
+    <p>{{ a.description }}</p>
+    <p class="achievedAt">Дата: {{ a.achievedAt.strftime("%Y-%m-%d %H:%M") }}</p>
+</div>
+{% else %}
+<p>Досягнень ще немає.</p>
+{% endfor %}
+
+<a href="/">На головну</a>
+<a href="/achievement/add/{{ user.id }}">Додати досягнення</a>
+
+</body>
+</html>

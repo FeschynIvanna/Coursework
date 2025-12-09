@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Profile</title>
+  <style>body{font-family:Arial;margin:30px}</style>
+</head>
+<body>
+  <h1>Profile — {{ user.email }}</h1>
+
+  <p><strong>Gender:</strong> {{ user.gender or "-" }}</p>
+  <p><strong>BirthDate:</strong> {{ user.birthDate or "-" }}</p>
+  <p><strong>Weight:</strong> {{ user.weight or "-" }} kg</p>
+  <p><strong>Height:</strong> {{ user.height or "-" }} cm</p>
+
+  <h3>Measurements</h3>
+  <ul>
+    {% for m in user.measurements %}
+      <li>{{ m.date.strftime("%Y-%m-%d") }} — {{ m.weight }} kg</li>
+    {% else %}
+      <li>No measurements yet</li>
+    {% endfor %}
+  </ul>
+
+  <p>
+    <a href="/add_measurement/{{ user.id }}">Add measurement</a> |
+    <a href="/report_progress/{{ user.id }}">View progress chart</a> |
+    <a href="/">Home</a>
+  </p>
+</body>
+</html>

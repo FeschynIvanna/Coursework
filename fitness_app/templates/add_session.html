@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Додати сесію тренування</title>
+</head>
+<body>
+<h1>Додати сесію тренування</h1>
+<form method="post">
+    <label>Workout:</label>
+    <select name="workoutId" required>
+        {% for w in workouts %}
+        <option value="{{ w.id }}">{{ w.title }}</option>
+        {% endfor %}
+    </select><br><br>
+
+    <label>Дата та час (YYYY-MM-DD HH:MM):</label>
+    <input type="text" name="scheduledAt"><br><br>
+
+    <input type="submit" value="Додати">
+</form>
+<a href="/sessions">Назад до сесій</a>
+</body>
+</html>

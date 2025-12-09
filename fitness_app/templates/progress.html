@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Progress Chart</title>
+  <style>body{font-family:Arial;margin:30px}</style>
+</head>
+<body>
+  <h1>Weight Progress — {{ user.email }}</h1>
+  {% if img %}
+    <img src="data:image/png;base64,{{ img }}" alt="progress chart">
+  {% else %}
+    <p>No measurements to show chart.</p>
+  {% endif %}
+  <p><a href="/profile/{{ user.id }}">Back</a></p>
+</body>
+</html>

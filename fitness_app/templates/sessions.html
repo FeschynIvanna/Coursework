@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Список тренувальних сесій</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        table { border-collapse: collapse; width: 90%; }
+        th, td { border: 1px solid #333; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .completed { color: green; font-weight: bold; }
+        .pending { color: red; font-weight: bold; }
+        a { display: inline-block; margin-top: 10px; }
+        button { padding: 4px 8px; }
+    </style>
+</head>
+<body>
+
+<h1>Список тренувальних сесій</h1>
+
+<table>
+    <tr>
+        <th>ID</th>
+        <th>Workout</th>
+        <th>Заплановано на</th>
+        <th>Виконано</th>
+        <th>Дія</th>
+    </tr>
+    {% for s in sessions %}
+    <tr>
+        <td>{{ s.id }}</td>
+        <td>
+            {% if s.workout %}
+                {{ s.workout.title }}
+            {% else %}
+                —
+            {% endif %}
+        </td>
+        <td>{{ s.scheduledAt.strftime("%Y-%m-%d %H:%M") if s.scheduledAt else "" }}</td>
+        <td>
+            {% if s.completedAt %}
+                <span class="completed">{{ s.completedAt.strftime("%Y-%m-%d %H:%M") }}</span>
+            {% else %}
+                <span class="pending">Не виконано</span>
+            {% endif %}
+        </td>
+        <td>
+            {% if not s.completedAt %}
+                <a href="/session/complete/{{ s.id }}"><button>Позначити як виконане</button></a>
+            {% endif %}
+        </td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="5">Сесії відсутні</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<a href="/">На головну</a>
+<a href="/session/add">Додати сесію тренування</a>
+
+</body>
+</html>

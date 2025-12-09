@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Додати досягнення</title>
+</head>
+<body>
+
+<h1>Додати досягнення для {{ user.email }}</h1>
+
+<form method="post">
+    <label>Назва:<br><input name="title" required></label><br><br>
+    <label>Опис:<br><textarea name="description" rows="4" cols="40"></textarea></label><br><br>
+    <input type="submit" value="Додати">
+</form>
+
+<a href="/achievements">Назад до досягнень</a>
+
+</body>
+</html>

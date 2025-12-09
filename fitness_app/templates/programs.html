@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Список програм тренувань</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        table { border-collapse: collapse; width: 90%; margin-bottom: 20px; }
+        th, td { border: 1px solid #333; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        a { display: inline-block; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<h1>Список програм тренувань</h1>
+
+<table>
+    <tr>
+        <th>ID</th>
+        <th>Користувач</th>
+        <th>Назва програми</th>
+        <th>Початок</th>
+        <th>Кінець</th>
+    </tr>
+    {% for p in programs %}
+    <tr>
+        <td>{{ p.id }}</td>
+        <td>{{ p.user.email if p.user else "—" }}</td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.startDate.strftime("%Y-%m-%d") if p.startDate else "" }}</td>
+        <td>{{ p.endDate.strftime("%Y-%m-%d") if p.endDate else "" }}</td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="5">Програми відсутні</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<a href="/">На головну</a>
+<a href="/program/add">Додати нову програму</a>
+
+</body>
+</html>

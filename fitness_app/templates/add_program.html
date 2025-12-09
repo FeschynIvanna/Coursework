@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Додати програму тренувань</title>
+</head>
+<body>
+<h1>Додати програму тренувань</h1>
+<form method="post">
+    <label>Користувач:
+        <select name="userId">
+            {% for u in users %}
+            <option value="{{ u.id }}">{{ u.email }}</option>
+            {% endfor %}
+        </select>
+    </label><br><br>
+
+    <label>Назва програми:<input name="name" required></label><br><br>
+    <label>Початок:<input type="date" name="startDate" required></label><br><br>
+    <label>Кінець:<input type="date" name="endDate" required></label><br><br>
+    <input type="submit" value="Додати програму">
+</form>
+
+<a href="/">На головну</a>
+<a href="/programs">Список програм</a>
+</body>
+</html>

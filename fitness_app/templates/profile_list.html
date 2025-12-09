@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Список користувачів</title>
+</head>
+<body>
+<h1>Список користувачів</h1>
+
+
+<table>
+<tr><th>ID</th><th>Email</th><th>Weight</th><th>Height</th></tr>
+{% for u in users %}
+<tr>
+<td>{{ u.id }}</td>
+<td>{{ u.email }}</td>
+<td>{{ u.weight or "" }}</td>
+<td>{{ u.height or "" }}</td>
+</tr>
+{% else %}
+<tr><td colspan="4">No users</td></tr>
+{% endfor %}
+</table>
+
+<a href="/">На головну</a>
+</body>
+</html>

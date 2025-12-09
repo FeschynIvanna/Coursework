@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Каталог тренувань</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .card {
+            border: 1px solid #ccc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Каталог тренувань</h1>
+
+{% for w in workouts %}
+    <div class="card">
+        <h3>{{ w.title }}</h3>
+        <p><b>Категорія:</b> {{ w.category }}</p>
+        <p><b>Тривалість:</b> {{ w.duration }} хв</p>
+    </div>
+{% endfor %}
+
+<a href="/">На головну</a>
+
+</body>
+</html>

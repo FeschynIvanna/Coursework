@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Admin Panel</title>
+  <style>
+    body { font-family: Arial; margin: 40px; }
+    table { border-collapse: collapse; width: 90%; margin-bottom: 40px; }
+    th, td { border: 1px solid #333; padding: 8px; text-align: left; }
+    form { margin: 20px 0; }
+  </style>
+</head>
+<body>
+
+<h1>Admin panel</h1>
+
+<h2>Users</h2>
+<table>
+<tr><th>ID</th><th>Email</th><th>Weight</th><th>Height</th></tr>
+{% for u in users %}
+<tr>
+<td>{{ u.id }}</td>
+<td>{{ u.email }}</td>
+<td>{{ u.weight or "" }}</td>
+<td>{{ u.height or "" }}</td>
+</tr>
+{% else %}
+<tr><td colspan="4">No users</td></tr>
+{% endfor %}
+</table>
+
+<h2>Workouts</h2>
+<table>
+<tr><th>ID</th><th>Title</th><th>Category</th><th>Duration (min)</th></tr>
+{% for w in workouts %}
+<tr>
+<td>{{ w.id }}</td>
+<td>{{ w.title }}</td>
+<td>{{ w.category or "" }}</td>
+<td>{{ w.duration }}</td>
+</tr>
+{% else %}
+<tr><td colspan="4">No workouts</td></tr>
+{% endfor %}
+</table>
+
+<h3>Add new workout</h3>
+<form method="POST" action="/admin/workout/add">
+  <label>Title:<br><input name="title" required></label><br><br>
+  <label>Category:<br><input name="category"></label><br><br>
+  <label>Duration (min):<br><input name="duration" type="number" value="30"></label><br><br>
+  <button type="submit">Add Workout</button>
+</form>
+
+<p><a href="/">Home</a></p>
+</body>
+</html>
