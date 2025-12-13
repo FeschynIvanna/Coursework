@@ -1,9 +1,9 @@
 import sqlite3
 import os
-print(os.path.abspath("mydb.sqlite"))
+print(os.path.abspath("fitness.db.sqlite"))
 
 
-conn = sqlite3.connect("mydb.sqlite")
+conn = sqlite3.connect("fitness.db.sqlite")
 cursor = conn.cursor()
 
 # Показати всі таблиці

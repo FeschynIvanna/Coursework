@@ -11,21 +11,49 @@
             border-radius: 8px;
             margin-bottom: 15px;
         }
+        .filters a {
+    padding: 8px 12px;
+    margin-right: 5px;
+    background-color: #007BFF;
+    color: white;
+    border-radius: 5px;
+    text-decoration: none;
+    font-size: 14px;
+}
+.filters a:hover {
+    background-color: #0056b3;
+}
+
     </style>
 </head>
 <body>
 
-<h1>Каталог тренувань</h1>
+<h1>Бібліотека тренувань</h1>
 
 {% for w in workouts %}
     <div class="card">
         <h3>{{ w.title }}</h3>
         <p><b>Категорія:</b> {{ w.category }}</p>
         <p><b>Тривалість:</b> {{ w.duration }} хв</p>
+        <p><b>Калорії:</b> {{ w.calories }}</p>
     </div>
+{% else %}
+    <p>Немає тренувань</p>
 {% endfor %}
 
-<a href="/">На головну</a>
+
+
+<div class="filters">
+    <a href="{{ url_for('catalog', mode='all') }}">Усі</a>
+    <a href="{{ url_for('catalog', mode='кардіо') }}">Кардіо</a>
+    <a href="{{ url_for('catalog', mode='силові') }}">Силові</a>
+    <a href="{{ url_for('catalog', mode='duration') }}">За тривалістю</a>
+    <a href="{{ url_for('catalog', mode='calories') }}">За калоріями</a>
+</div>
+
+<hr>
+
+<a href="{{ url_for('profile', id=user_id) }}">На головну</a>
 
 </body>
 </html>

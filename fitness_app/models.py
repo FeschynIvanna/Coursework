@@ -1,5 +1,8 @@
 from datetime import datetime
 from database import db
+from strategies import CaloriesStrategy
+
+
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(120), unique=True)
@@ -21,13 +24,27 @@ class Measurement(db.Model):
     bodyFat = db.Column(db.Float)
 
 class Workout(db.Model):
-    __tablename__ = "workout"  # обов'язково
+    __tablename__ = "workouts"
+    __allow_unmapped__ = True
+
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(100))
-    category = db.Column(db.String(100))
+    category = db.Column(db.String(100))      # cardio / strength
     description = db.Column(db.String(200))
     duration = db.Column(db.Integer)
+    calories = db.Column(db.Integer)
 
+    _strategy: CaloriesStrategy = None
+
+    def set_strategy(self, strategy: CaloriesStrategy):
+        self._strategy = strategy
+
+    def calculate_calories(self):
+        if not self._strategy:
+            raise ValueError("Strategy is not set")
+
+        self.calories = self._strategy.calculate(self.duration)
+        return self.calories
 
 class Program(db.Model):
     id = db.Column(db.Integer, primary_key=True)

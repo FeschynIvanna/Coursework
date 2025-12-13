@@ -22,6 +22,6 @@
 {% endfor %}
 </table>
 
-<a href="/">На головну</a>
+<a href="{{ url_for('profile', id=user_id) }}">На головну</a>
 </body>
 </html>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourceManagerImpl" format="xml" multifile-model="true">
-    <data-source source="LOCAL" name="fitness" uuid="517d9467-0b63-48f5-aa4c-f508e9496996">
+    <data-source source="LOCAL" name="fitness" uuid="08f359e5-9968-4f59-bd8c-64b17467e57c">
       <driver-ref>sqlite.xerial</driver-ref>
       <synchronize>true</synchronize>
       <jdbc-driver>org.sqlite.JDBC</jdbc-driver>

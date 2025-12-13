@@ -1,14 +1,22 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, request, render_template
 from database import db
+from strategies import CardioStrategy, StrengthStrategy
 from models import User, Workout, Measurement, WorkoutSession, Program, Achievement, Notification
 from datetime import datetime, date
+from flask import session, flash, redirect, url_for, render_template
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import io, base64, os
+from workout_filters import (WorkoutCatalog, CategoryFilterStrategy, DurationSortStrategy, CaloriesSortStrategy)
+from workout_factory import WorkoutFactory
+from models import Workout as WorkoutModel
+
 
 
 app = Flask(__name__)
+app.secret_key = "supersecretkey123"
+
 
 # --- правильний шлях до бази ---
 basedir = os.path.abspath(os.path.dirname(__file__))
@@ -69,8 +77,9 @@ def register():
 
 @app.route("/users")
 def users():
+    user_id = session.get("user_id")
     users_list = User.query.order_by(User.id).all()
-    return render_template("profile_list.html", users=users_list)  # optional page if exist
+    return render_template("profile_list.html", users=users_list, user_id=user_id)  # optional page if exist
 
 @app.route("/profile/<int:id>")
 def profile(id):
@@ -112,20 +121,35 @@ def admin():
     return render_template("admin.html", users=users, workouts=workouts)
 
 @app.route("/admin/workout/add", methods=["POST"])
-def add_workout():
+def admin_add_workout():
     title = request.form.get("title")
     category = request.form.get("category")
-    duration = request.form.get("duration") or 30
-    w = Workout(title=title, category=category, duration=int(duration))
-    db.session.add(w)
+    duration = int(request.form.get("duration") or 30)
+
+    # Створюємо об'єкт Workout зі стратегією
+    workout_obj = WorkoutFactory.create_workout(category)
+    calories = workout_obj.calculate_calories(duration)
+
+    # Створюємо SQLAlchemy об’єкт та зберігаємо у БД
+    db_workout = WorkoutModel(
+        title=title,
+        category=category,
+        duration=duration,
+        calories=calories
+    )
+
+    db.session.add(db_workout)
     db.session.commit()
     return redirect(url_for("admin"))
 
 
-@app.route("/workouts")
-def workouts():
-    workouts_list = Workout.query.order_by(Workout.id).all()
-    return render_template("workouts.html", workouts=workouts_list)
+@app.route("/admin/workout/delete/<int:workout_id>", methods=["POST"])
+def admin_delete_workout(workout_id):
+    workout = WorkoutModel.query.get_or_404(workout_id)
+    db.session.delete(workout)
+    db.session.commit()
+    return redirect(url_for("admin"))
+
 
 @app.route("/session/add", methods=["GET", "POST"])
 def add_session():
@@ -151,8 +175,9 @@ def add_session():
 
 @app.route("/sessions")
 def sessions_list():
+    user_id = session.get("user_id")
     sessions = WorkoutSession.query.order_by(WorkoutSession.scheduledAt).all()
-    return render_template("sessions.html", sessions=sessions)
+    return render_template("sessions.html", sessions=sessions, user_id=user_id)
 
 
 @app.route("/session/complete/<int:session_id>")
@@ -166,6 +191,7 @@ def complete_session(session_id):
 
 @app.route("/program/add", methods=["GET", "POST"])
 def add_program():
+    user_id = session.get("user_id")
     users = User.query.order_by(User.id).all()
     if request.method == "POST":
         user_id = int(request.form.get("userId"))
@@ -178,24 +204,25 @@ def add_program():
         db.session.commit()
         return redirect("/programs")
 
-    return render_template("add_program.html", users=users)
+    return render_template("add_program.html", users=users, user_id=user_id)
 
 
 @app.route("/programs")
 def programs_list():
+    user_id = session.get("user_id")
     programs = Program.query.order_by(Program.startDate).all()
-    return render_template("programs.html", programs=programs)
+    return render_template("programs.html", programs=programs, user_id=user_id)
 
 
 @app.route("/achievements")
 def achievements_list():
-    # Вибираємо, наприклад, останнього користувача
-    user = User.query.order_by(User.id.desc()).first()
-    if not user:
-        return "Користувачів немає"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
 
+    user = User.query.get_or_404(user_id)
     achievements = Achievement.query.filter_by(userId=user.id).order_by(Achievement.achievedAt.desc()).all()
-    return render_template("achievements.html", user=user, achievements=achievements)
+    return render_template("achievements.html", user=user, achievements=achievements, user_id=user.id)
 
 
 @app.route("/achievement/add/<int:user_id>", methods=["GET", "POST"])
@@ -215,29 +242,98 @@ def add_achievement(user_id):
 
 @app.route("/notifications")
 def notifications_list():
-    # вибираємо останнього користувача
-    user = User.query.order_by(User.id.desc()).first()
-    if not user:
-        return "Користувачів немає"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    user = User.query.get_or_404(user_id)
     notifications = Notification.query.filter_by(userId=user.id).order_by(Notification.sendTime.desc()).all()
-    return render_template("notifications.html", user=user, notifications=notifications)
+    return render_template("notifications.html", user=user, notifications=notifications, user_id=user.id)
 
 @app.route("/notification/add", methods=["GET", "POST"])
 def add_notification():
-    user = User.query.order_by(User.id.desc()).first()
-    if not user:
-        return "Користувачів немає"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    user = User.query.get_or_404(user_id)
+
     if request.method == "POST":
         message = request.form.get("message")
         send_time_str = request.form.get("sendTime")
-        send_time = datetime.strptime(send_time_str, "%Y-%m-%d %H:%M") if send_time_str else datetime.utcnow()
+        try:
+            send_time = datetime.strptime(send_time_str, "%Y-%m-%d %H:%M") if send_time_str else datetime.utcnow()
+        except ValueError:
+            flash("Невірний формат дати. Використайте YYYY-MM-DD HH:MM.")
+            return render_template("add_notification.html", user=user, user_id=user.id)
 
         notification = Notification(userId=user.id, message=message, sendTime=send_time)
         db.session.add(notification)
         db.session.commit()
         return redirect(url_for("notifications_list"))
 
-    return render_template("add_notification.html", user=user)
+    return render_template("add_notification.html", user=user, user_id=user.id)
+
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form.get("email")
+        password = request.form.get("password")
+
+        # Шукаємо користувача у БД
+        user = User.query.filter_by(email=email).first()
+        if user and user.password == password:
+            session["user_id"] = user.id  # зберігаємо id користувача в сесії
+            return redirect(url_for("profile", id=user.id))
+        else:
+            flash("Невірний email або пароль")  # можна показати на сторінці
+
+    return render_template("login.html")
+
+
+@app.route("/workout/add", methods=["POST"])
+def add_workout():
+    title = request.form["title"]
+    category = request.form["category"]
+    duration = int(request.form["duration"])
+
+    # Створюємо Workout зі стратегією
+    workout_obj = WorkoutFactory.create_workout(category)
+    calories = workout_obj.calculate_calories(duration)
+
+    # Зберігаємо у базу
+    db_workout = WorkoutModel(
+        title=title,
+        category=category,
+        duration=duration,
+        calories=calories
+    )
+    db.session.add(db_workout)
+    db.session.commit()
+    return redirect(url_for("catalog"))
+
+
+@app.route("/workouts")
+def catalog():
+    workouts = WorkoutModel.query.all()  # з бази
+    mode = request.args.get("mode", "all")
+
+    catalog = WorkoutCatalog(workouts)
+
+    if mode == "кардіо":
+        catalog.set_strategy(CategoryFilterStrategy("кардіо"))
+    elif mode == "силові":
+        catalog.set_strategy(CategoryFilterStrategy("силові"))
+    elif mode == "duration":
+        catalog.set_strategy(DurationSortStrategy())
+    elif mode == "calories":
+        catalog.set_strategy(CaloriesSortStrategy())
+    # mode == "all" або None → ніяка стратегія не встановлюється
+
+    workouts = catalog.get_result()
+    return render_template("workouts.html", workouts=workouts, user_id=1)
 
 
 if __name__ == "__main__":

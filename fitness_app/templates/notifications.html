@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <title>Нагадування {{ user.email }}</title>
+    <title>Нагадування користувача: {{ user.email }}</title>
     <style>
         body { font-family: Arial; margin: 40px; }
         .notification { border: 1px solid #ccc; padding: 15px; margin-bottom: 10px; border-radius: 8px; }
@@ -13,6 +13,7 @@
 
 <h1>Нагадування користувача: {{ user.email }}</h1>
 
+
 {% for n in notifications %}
 <div class="notification">
     <p>{{ n.message }}</p>
@@ -22,8 +23,10 @@
 <p>Нагадувань ще немає.</p>
 {% endfor %}
 
-<a href="/">На головну</a>
-<a href="/notification/add">Додати нагадування</a>
+
+<a href="{{ url_for('profile', id=user_id) }}">На головну</a>
+<a href="{{ url_for('add_notification') }}">Додати нагадування</a>
+
 
 </body>
 </html>

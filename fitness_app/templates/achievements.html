@@ -23,7 +23,7 @@
 <p>Досягнень ще немає.</p>
 {% endfor %}
 
-<a href="/">На головну</a>
+<a href="{{ url_for('profile', id=user_id) }}">На головну</a>
 <a href="/achievement/add/{{ user.id }}">Додати досягнення</a>
 
 </body>

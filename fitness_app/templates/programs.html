@@ -38,7 +38,7 @@
     {% endfor %}
 </table>
 
-<a href="/">На головну</a>
+<a href="{{ url_for('profile', id=user_id) }}">На головну</a>
 <a href="/program/add">Додати нову програму</a>
 
 </body>

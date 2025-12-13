@@ -3,29 +3,102 @@
 <head>
   <meta charset="utf-8">
   <title>Profile</title>
-  <style>body{font-family:Arial;margin:30px}</style>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      display: flex;
+      background: #f5f5f5;
+    }
+
+    /* Ліве меню */
+    .sidebar {
+      width: 220px;
+      background: #2c3e50;
+      color: white;
+      height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .sidebar h2 {
+      margin-top: 0;
+      font-size: 20px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .sidebar a {
+      display: block;
+      padding: 10px;
+      margin: 8px 0;
+      text-decoration: none;
+      color: white;
+      background: #34495e;
+      border-radius: 6px;
+      transition: 0.3s;
+    }
+
+    .sidebar a:hover {
+      background: #1abc9c;
+    }
+
+    /* Основна частина */
+    .content {
+      flex: 1;
+      padding: 30px;
+    }
+
+    ul { padding-left: 20px; }
+
+  </style>
 </head>
+
 <body>
-  <h1>Profile — {{ user.email }}</h1>
 
-  <p><strong>Gender:</strong> {{ user.gender or "-" }}</p>
-  <p><strong>BirthDate:</strong> {{ user.birthDate or "-" }}</p>
-  <p><strong>Weight:</strong> {{ user.weight or "-" }} kg</p>
-  <p><strong>Height:</strong> {{ user.height or "-" }} cm</p>
+  <!-- ЛІВА ПАНЕЛЬ -->
+  <div class="sidebar">
+    <h2>Меню</h2>
 
-  <h3>Measurements</h3>
-  <ul>
-    {% for m in user.measurements %}
-      <li>{{ m.date.strftime("%Y-%m-%d") }} — {{ m.weight }} kg</li>
-    {% else %}
-      <li>No measurements yet</li>
-    {% endfor %}
-  </ul>
+    <a href="/users">Список користувачів</a>
+    <a href="/workouts">Бібліотека тренувань</a>
+    <a href="/program/add">Додати програму</a>
+    <a href="/achievements">Досягнення</a>
+    <a href="/notifications">Нагадування</a>
+    <a href="/session/add">Додати тренування</a>
+    <a href="/sessions">Список тренувань</a>
+    <a href="/admin">Адмін панель</a>
 
-  <p>
-    <a href="/add_measurement/{{ user.id }}">Add measurement</a> |
-    <a href="/report_progress/{{ user.id }}">View progress chart</a> |
-    <a href="/">Home</a>
-  </p>
+    <hr style="border:1px solid #566573">
+    <a href="/">Вихід</a>
+  </div>
+
+  <!-- ОСНОВНИЙ КОНТЕНТ -->
+  <div class="content">
+
+    <h1>Profile — {{ user.email }}</h1>
+
+    <p><strong>Gender:</strong> {{ user.gender or "-" }}</p>
+    <p><strong>BirthDate:</strong> {{ user.birthDate or "-" }}</p>
+    <p><strong>Weight:</strong> {{ user.weight or "-" }} kg</p>
+    <p><strong>Height:</strong> {{ user.height or "-" }} cm</p>
+
+    <h3>Measurements</h3>
+    <ul>
+      {% for m in user.measurements %}
+        <li>{{ m.date.strftime("%Y-%m-%d") }} — {{ m.weight }} kg</li>
+      {% else %}
+        <li>No measurements yet</li>
+      {% endfor %}
+    </ul>
+
+    <p>
+      <a href="/add_measurement/{{ user.id }}">Add measurement</a> |
+      <a href="/report_progress/{{ user.id }}">View progress chart</a>
+    </p>
+
+  </div>
+
 </body>
 </html>

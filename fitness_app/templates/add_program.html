@@ -21,7 +21,7 @@
     <input type="submit" value="Додати програму">
 </form>
 
-<a href="/">На головну</a>
+<a href="{{ url_for('profile', id=user_id) }}">На головну</a>
 <a href="/programs">Список програм</a>
 </body>
 </html>

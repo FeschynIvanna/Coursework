@@ -31,18 +31,24 @@
 
 <h2>Workouts</h2>
 <table>
-<tr><th>ID</th><th>Title</th><th>Category</th><th>Duration (min)</th></tr>
+<tr><th>ID</th><th>Title</th><th>Category</th><th>Duration (min)</th><th>Actions</th></tr>
 {% for w in workouts %}
 <tr>
 <td>{{ w.id }}</td>
 <td>{{ w.title }}</td>
 <td>{{ w.category or "" }}</td>
 <td>{{ w.duration }}</td>
+<td>
+  <form method="POST" action="{{ url_for('admin_delete_workout', workout_id=w.id) }}" style="display:inline;">
+    <button type="submit" onclick="return confirm('Видалити тренування?')">Delete</button>
+  </form>
+</td>
 </tr>
 {% else %}
-<tr><td colspan="4">No workouts</td></tr>
+<tr><td colspan="5">No workouts</td></tr>
 {% endfor %}
 </table>
+
 
 <h3>Add new workout</h3>
 <form method="POST" action="/admin/workout/add">
@@ -51,6 +57,8 @@
   <label>Duration (min):<br><input name="duration" type="number" value="30"></label><br><br>
   <button type="submit">Add Workout</button>
 </form>
+
+
 
 <p><a href="/">Home</a></p>
 </body>
