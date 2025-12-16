@@ -10,13 +10,14 @@
         th { background-color: #f2f2f2; }
         .completed { color: green; font-weight: bold; }
         .pending { color: red; font-weight: bold; }
-        a { display: inline-block; margin-top: 10px; }
+        a { display: inline-block; margin-top: 10px; margin-bottom: 30px; }
         button { padding: 4px 8px; }
     </style>
 </head>
 <body>
 
 <h1>Список тренувальних сесій</h1>
+
 
 <table>
     <tr>
@@ -48,6 +49,14 @@
             {% if not s.completedAt %}
                 <a href="/session/complete/{{ s.id }}"><button>Позначити як виконане</button></a>
             {% endif %}
+
+            <form action="{{ url_for('delete_session', session_id=s.id) }}"
+          method="post"
+          style="display:inline;"
+          onsubmit="return confirm('Видалити сесію?');">
+        <button type="submit">Видалити</button>
+    </form>
+
         </td>
     </tr>
     {% else %}

@@ -1,4 +1,7 @@
+# program_builder.py
 from models import Program, db
+from datetime import date, timedelta
+
 
 class ProgramBuilder:
     def __init__(self, user_id):
@@ -7,22 +10,27 @@ class ProgramBuilder:
     def reset(self, user_id):
         self.user_id = user_id
         self.name = "Custom Program"
-        self.workouts = []
         self.duration = 7
+        self.start_date = date.today()
 
-    def addWorkout(self, workout):
-        self.workouts.append(workout)
+    def set_name(self, name):
+        self.name = name
         return self
 
-    def setDuration(self, days):
+    def set_duration(self, days):
         self.duration = days
         return self
 
-    def getResult(self):
+    def build(self):
+        end_date = self.start_date + timedelta(days=self.duration)
+
         program = Program(
             userId=self.user_id,
-            name=self.name
+            name=self.name,
+            startDate=self.start_date,
+            endDate=end_date
         )
+
         db.session.add(program)
         db.session.commit()
         return program

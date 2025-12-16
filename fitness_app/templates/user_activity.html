@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Середня активність користувачів</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; }
+    table { border-collapse: collapse; width: 80%; margin-top: 20px; }
+    th, td { border: 1px solid #333; padding: 8px; text-align: left; }
+    button { padding: 6px 12px; margin-top: 10px; cursor: pointer; }
+    form { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Середня активність користувачів</h1>
+  <p>Період: {{ start_date.strftime("%Y-%m-%d") }} – {{ end_date.strftime("%Y-%m-%d") }}</p>
+  <p>Середня кількість виконаних сесій на користувача: {{ average_activity }}</p>
+
+  <!-- Кнопка назад в адмін-панель -->
+  <p><a href="/admin">Назад</a></p>
+
+  <!-- Форма для вибору іншого періоду -->
+  <form action="/user_activity" method="get">
+    <label>Початок: <input type="date" name="start_date"></label>
+    <label>Кінець: <input type="date" name="end_date"></label>
+    <button type="submit">Показати</button>
+  </form>
+
+  <!-- Таблиця виконаних сесій -->
+  <h2>Виконані сесії за період</h2>
+  {% if completed_sessions %}
+    <table>
+      <tr>
+        <th>ID сесії</th>
+        <th>Користувач</th>
+        <th>Тренування</th>
+        <th>Дата виконання</th>
+      </tr>
+      {% for s in completed_sessions %}
+      <tr>
+        <td>{{ s.id }}</td>
+        <td>{{ s.program.user.email if s.program and s.program.user else "Анонім" }}</td>
+        <td>{{ s.workout.title if s.workout else "—" }}</td>
+        <td>{{ s.completedAt.strftime("%Y-%m-%d %H:%M") }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p>Виконаних сесій за цей період немає.</p>
+  {% endif %}
+
+</body>
+</html>

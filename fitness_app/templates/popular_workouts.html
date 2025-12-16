@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Найпопулярніші тренування</title>
+</head>
+<body>
+
+<h1>🔥 Найпопулярніші тренування</h1>
+
+<table border="1">
+    <tr>
+        <th>Назва</th>
+        <th>Категорія</th>
+        <th>Тривалість</th>
+        <th>Кількість використань</th>
+    </tr>
+
+    {% for w, count in workouts %}
+    <tr>
+        <td>{{ w.title }}</td>
+        <td>{{ w.category }}</td>
+        <td>{{ w.duration }} хв</td>
+        <td>{{ count }}</td>
+    </tr>
+    {% endfor %}
+
+</table>
+
+<a href="{{ url_for('profile', id=user_id) }}">На головну</a>
+
+</body>
+</html>

@@ -46,6 +46,7 @@ class Workout(db.Model):
         self.calories = self._strategy.calculate(self.duration)
         return self.calories
 
+
 class Program(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     userId = db.Column(db.Integer, db.ForeignKey("user.id"))
@@ -53,12 +54,21 @@ class Program(db.Model):
     startDate = db.Column(db.Date)
     endDate = db.Column(db.Date)
 
+    sessions = db.relationship("WorkoutSession", backref="program")
+    user = db.relationship("User", backref="programs")
+
+
 class WorkoutSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    programId = db.Column(db.Integer)
-    workoutId = db.Column(db.Integer)
+
+    programId = db.Column(db.Integer, db.ForeignKey("program.id"), nullable=True)
+    workoutId = db.Column(db.Integer, db.ForeignKey("workouts.id"), nullable=False)
+
     scheduledAt = db.Column(db.DateTime)
     completedAt = db.Column(db.DateTime)
+
+    workout = db.relationship("Workout", backref="sessions")
+
 
 class Achievement(db.Model):
     id = db.Column(db.Integer, primary_key=True)

@@ -1,8 +1,7 @@
 from flask import Flask, request, render_template
 from database import db
-from strategies import CardioStrategy, StrengthStrategy
 from models import User, Workout, Measurement, WorkoutSession, Program, Achievement, Notification
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from flask import session, flash, redirect, url_for, render_template
 import matplotlib
 matplotlib.use('Agg')
@@ -11,6 +10,11 @@ import io, base64, os
 from workout_filters import (WorkoutCatalog, CategoryFilterStrategy, DurationSortStrategy, CaloriesSortStrategy)
 from workout_factory import WorkoutFactory
 from models import Workout as WorkoutModel
+from program_builder import ProgramBuilder
+from popularity_strategy import ByUsageCountStrategy, PopularWorkoutService
+from activity_strategies import AverageActivityStrategy
+from services import UserActivityService
+
 
 
 
@@ -189,22 +193,33 @@ def complete_session(session_id):
     return redirect("/sessions")
 
 
+@app.route("/session/delete/<int:session_id>", methods=["POST"])
+def delete_session(session_id):
+    session_obj = WorkoutSession.query.get_or_404(session_id)
+    db.session.delete(session_obj)
+    db.session.commit()
+    return redirect(url_for("sessions_list"))
+
+
+
 @app.route("/program/add", methods=["GET", "POST"])
 def add_program():
-    user_id = session.get("user_id")
-    users = User.query.order_by(User.id).all()
+    users = User.query.all()
+
     if request.method == "POST":
         user_id = int(request.form.get("userId"))
         name = request.form.get("name")
-        start_date = datetime.strptime(request.form.get("startDate"), "%Y-%m-%d").date()
-        end_date = datetime.strptime(request.form.get("endDate"), "%Y-%m-%d").date()
 
-        program = Program(userId=user_id, name=name, startDate=start_date, endDate=end_date)
-        db.session.add(program)
-        db.session.commit()
+        builder = ProgramBuilder(user_id)
+        program = builder.set_name(name).build()
+
         return redirect("/programs")
 
-    return render_template("add_program.html", users=users, user_id=user_id)
+    return render_template(
+        "add_program.html",
+        users=users,
+        user_id=session.get("user_id")
+    )
 
 
 @app.route("/programs")
@@ -334,6 +349,46 @@ def catalog():
 
     workouts = catalog.get_result()
     return render_template("workouts.html", workouts=workouts, user_id=1)
+
+
+@app.route("/workouts/popular")
+def popular_workouts():
+    service = PopularWorkoutService(ByUsageCountStrategy())
+    workouts = service.get_popular_workouts(5)
+    user_id = session.get("user_id")
+
+    return render_template(
+        "popular_workouts.html",
+        workouts=workouts,
+        user_id=user_id
+    )
+
+@app.route("/user_activity")
+def user_activity():
+    start_str = request.args.get("start_date")
+    end_str = request.args.get("end_date")
+
+    end_date = datetime.now() if not end_str else datetime.strptime(end_str, "%Y-%m-%d")
+    start_date = end_date - timedelta(days=7) if not start_str else datetime.strptime(start_str, "%Y-%m-%d")
+
+    # Беремо всі сесії
+    sessions = WorkoutSession.query.all()
+
+    service = UserActivityService(AverageActivityStrategy())
+    average_activity = service.get_average_activity(sessions, start_date, end_date)
+
+    # Фільтруємо виконані сесії для таблиці
+    completed_sessions = [
+        s for s in sessions if s.completedAt and start_date <= s.completedAt <= end_date
+    ]
+
+    return render_template(
+        "user_activity.html",
+        start_date=start_date,
+        end_date=end_date,
+        average_activity=average_activity,
+        completed_sessions=completed_sessions
+    )
 
 
 if __name__ == "__main__":
