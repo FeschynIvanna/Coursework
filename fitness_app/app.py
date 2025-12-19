@@ -1,12 +1,13 @@
+import matplotlib
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import io, base64, os
 from flask import Flask, request, render_template
 from database import db
 from models import User, Workout, Measurement, WorkoutSession, Program, Achievement, Notification
 from datetime import datetime, date, timedelta
 from flask import session, flash, redirect, url_for, render_template
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-import io, base64, os
 from workout_filters import (WorkoutCatalog, CategoryFilterStrategy, DurationSortStrategy, CaloriesSortStrategy)
 from workout_factory import WorkoutFactory
 from models import Workout as WorkoutModel
@@ -14,13 +15,13 @@ from program_builder import ProgramBuilder
 from popularity_strategy import ByUsageCountStrategy, PopularWorkoutService
 from activity_strategies import AverageActivityStrategy
 from services import UserActivityService
-
-
+from measurement_service import MeasurementService
+from achievement_service import AchievementService
+from notification_service import NotificationService
 
 
 app = Flask(__name__)
 app.secret_key = "supersecretkey123"
-
 
 # --- правильний шлях до бази ---
 basedir = os.path.abspath(os.path.dirname(__file__))
@@ -41,7 +42,7 @@ def generate_weight_chart(measurements):
     # measurements: list-like sorted by date
     dates = [m.date for m in measurements]
     weights = [m.weight for m in measurements]
-    fig, ax = plt.subplots(figsize=(6,3))
+    fig, ax = plt.subplots(figsize=(6, 3))
     ax.plot(dates, weights, marker='o')
     ax.set_title("Weight progress")
     ax.set_xlabel("Date")
@@ -55,10 +56,12 @@ def generate_weight_chart(measurements):
     img_b64 = base64.b64encode(buf.getvalue()).decode('utf-8')
     return img_b64
 
+
 # --- routes ---
 @app.route("/")
 def index():
     return render_template("index.html")
+
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -79,11 +82,13 @@ def register():
         return redirect(url_for("profile", id=user.id))
     return render_template("register.html")
 
+
 @app.route("/users")
 def users():
     user_id = session.get("user_id")
     users_list = User.query.order_by(User.id).all()
     return render_template("profile_list.html", users=users_list, user_id=user_id)  # optional page if exist
+
 
 @app.route("/profile/<int:id>")
 def profile(id):
@@ -91,6 +96,7 @@ def profile(id):
     # ensure measurements sorted
     measurements = sorted(user.measurements, key=lambda m: m.date)
     return render_template("profile.html", user=user)
+
 
 @app.route("/add_measurement/<int:user_id>", methods=["GET", "POST"])
 def add_measurement(user_id):
@@ -103,12 +109,16 @@ def add_measurement(user_id):
             d = datetime.strptime(date_str, "%Y-%m-%d").date() if date_str else date.today()
         except:
             d = date.today()
-        m = Measurement(userId=user.id, date=d, weight=float(weight), bodyFat=float(bodyFat) if bodyFat else None)
-        db.session.add(m)
-        db.session.commit()
+
+        # Виклик сервісу з декоратором
+        measurement_service.add_measurement(user.id, float(weight), float(bodyFat) if bodyFat else None, d)
+
         return redirect(url_for("profile", id=user.id))
+
     today = date.today().isoformat()
     return render_template("add_measurement.html", user=user, today=today)
+
+
 
 @app.route("/report_progress/<int:user_id>")
 def report_progress(user_id):
@@ -117,12 +127,14 @@ def report_progress(user_id):
     img = generate_weight_chart(measurements)
     return render_template("progress.html", user=user, img=img)
 
+
 # Admin section: view users & workouts, add workout
 @app.route("/admin")
 def admin():
     users = User.query.order_by(User.id).all()
     workouts = Workout.query.order_by(Workout.id).all()
     return render_template("admin.html", users=users, workouts=workouts)
+
 
 @app.route("/admin/workout/add", methods=["POST"])
 def admin_add_workout():
@@ -201,7 +213,6 @@ def delete_session(session_id):
     return redirect(url_for("sessions_list"))
 
 
-
 @app.route("/program/add", methods=["GET", "POST"])
 def add_program():
     users = User.query.all()
@@ -247,9 +258,9 @@ def add_achievement(user_id):
         title = request.form.get("title")
         description = request.form.get("description")
 
-        achievement = Achievement(userId=user.id, title=title, description=description)
-        db.session.add(achievement)
-        db.session.commit()
+        # Використовуємо сервіс з декоратором
+        achievement_service.add_achievement(user.id, title, description)
+
         return redirect(url_for("achievements_list", user_id=user.id))
 
     return render_template("add_achievement.html", user=user)
@@ -264,6 +275,7 @@ def notifications_list():
     user = User.query.get_or_404(user_id)
     notifications = Notification.query.filter_by(userId=user.id).order_by(Notification.sendTime.desc()).all()
     return render_template("notifications.html", user=user, notifications=notifications, user_id=user.id)
+
 
 @app.route("/notification/add", methods=["GET", "POST"])
 def add_notification():
@@ -282,9 +294,9 @@ def add_notification():
             flash("Невірний формат дати. Використайте YYYY-MM-DD HH:MM.")
             return render_template("add_notification.html", user=user, user_id=user.id)
 
-        notification = Notification(userId=user.id, message=message, sendTime=send_time)
-        db.session.add(notification)
-        db.session.commit()
+        # Використовуємо сервіс
+        notification_service.add_notification(user.id, message, send_time)
+
         return redirect(url_for("notifications_list"))
 
     return render_template("add_notification.html", user=user, user_id=user.id)
@@ -363,6 +375,7 @@ def popular_workouts():
         user_id=user_id
     )
 
+
 @app.route("/user_activity")
 def user_activity():
     start_str = request.args.get("start_date")
@@ -389,6 +402,13 @@ def user_activity():
         average_activity=average_activity,
         completed_sessions=completed_sessions
     )
+
+
+measurement_service = MeasurementService()
+achievement_service = AchievementService()
+notification_service = NotificationService()
+
+
 
 
 if __name__ == "__main__":
